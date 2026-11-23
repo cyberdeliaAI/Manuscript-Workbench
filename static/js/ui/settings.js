@@ -228,6 +228,7 @@ export function showRecoveryIfNeeded() {
 $('#restoreBtn').addEventListener('click', () => {
   const data = state.recoveryData || JSON.parse(storage.get('autosave') || '{}');
   state.recoveryPending = false;
+  state.documentVersion++;
   editor.value = data.text || '';
   setMetadata(data.metadata || {});
   if (data.settings) {

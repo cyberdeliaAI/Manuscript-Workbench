@@ -454,7 +454,7 @@ Chapter actions select the text from the chapter heading to the next heading of 
 
 The Clean tab contains all non-AI cleanup operations. They respect the `Whole text` / `Selection only` scope toggle.
 
-Operations that can change structure show a **before/after preview** first (`Apply change` confirms); simple character-level fixes apply directly. Every operation can be undone with the top-bar `Undo`.
+Operations that can change structure show a **before/after preview** first (`Apply change` confirms); simple character-level fixes apply directly. If the manuscript changes while you review a preview, use `Create new preview` to review the current text before applying. Every operation can be undone with the top-bar `Undo`.
 
 ### Safe Cleanup
 

@@ -217,8 +217,17 @@ export async function startLM(task, scope, chunked) {
     if (!range.text.trim()) throw new Error('No text to send.');
     const name = task === 'clean' ? 'AI Clean' : 'Rewrite';
     const buildRequest = rewriteRequest(task, promptText);
+    const rebuild = () => startLM(task, scope, chunked);
     if (!chunked) {
-      await startRun({ title: `${name} ${scope}`, range, sources: [range.text], task, noun: 'text', buildRequest });
+      await startRun({
+        title: `${name} ${scope}`,
+        range,
+        sources: [range.text],
+        task,
+        noun: 'text',
+        buildRequest,
+        rebuild,
+      });
       return;
     }
     const chunks = makeChunks(range.text, maxChunkChars());
@@ -226,6 +235,7 @@ export async function startLM(task, scope, chunked) {
       title: `${name} chunked ${scope}`,
       range,
       sources: chunks,
+      rebuild,
       task,
       noun: 'chunk',
       label: 'Chunked generation',
@@ -254,6 +264,7 @@ async function startLMSectioned(task, scope) {
       label: 'Heading-based generation',
       note: headingSplitNote(sections),
       buildRequest: rewriteRequest(task, promptText),
+      rebuild: () => startLMSectioned(task, scope),
     });
   } catch (err) {
     reportStartError(err);
@@ -278,6 +289,7 @@ async function startGuidedAI(kind, scope) {
       applyMode: kind === 'questions' || kind === 'feedback' ? 'none' : 'replace',
       noun: 'text',
       buildRequest: guidedRequest(kind),
+      rebuild: () => startGuidedAI(kind, scope),
     });
   } catch (err) {
     reportStartError(err);
@@ -299,6 +311,7 @@ async function startGuidedSectioned(kind, scope) {
       label: 'Heading-based generation',
       note: headingSplitNote(sections),
       buildRequest: guidedRequest(kind),
+      rebuild: () => startGuidedSectioned(kind, scope),
     });
   } catch (err) {
     reportStartError(err);

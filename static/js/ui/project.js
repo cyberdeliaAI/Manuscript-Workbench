@@ -243,6 +243,7 @@ async function settleCurrent() {
 function applyProject(project) {
   state.projectLoading = true;
   try {
+    state.documentVersion++;
     editor.value = project.text;
     setMetadata(project.metadata);
     state.ignoredCandidates = project.ignoredCandidates || [];

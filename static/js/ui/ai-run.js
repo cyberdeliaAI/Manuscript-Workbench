@@ -45,10 +45,12 @@ export async function startRun({
   label = 'Generation',
   note = '',
   buildRequest,
+  rebuild,
 }) {
   const reviewOnly = applyMode === 'none';
   openPreview(title, range.text, '', range.start, range.end, true, applyMode, {
     task,
+    rebuild,
     glossary: reviewOnly ? [] : glossaryEntries(),
   });
   const ps = state.previewState;

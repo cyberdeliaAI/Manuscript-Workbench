@@ -41,7 +41,9 @@ export function applyTextChange(before, after, start, end, label) {
   toast(label || 'Applied');
 }
 function showFixPreview(result) {
-  openPreview(`Preview: ${result.title}`, result.before, result.after, result.start, result.end, false);
+  openPreview(`Preview: ${result.title}`, result.before, result.after, result.start, result.end, false, 'replace', {
+    rebuild: () => document.querySelector(`[data-fix="${result.id}"]`).click(),
+  });
   $('#applyPreviewBtn').disabled = false;
   state.previewState.finished = true;
 }
@@ -76,5 +78,16 @@ $('#safeCleanupBtn').addEventListener('click', () => {
   applyTextChange(before, after, 0, before.length, 'Safe Cleanup applied');
 });
 $('#showMarkersBtn').addEventListener('click', () =>
-  openPreview('Clean text preview', editor.value, stripMarkers(editor.value), 0, editor.value.length, false),
+  openPreview(
+    'Clean text preview',
+    editor.value,
+    stripMarkers(editor.value),
+    0,
+    editor.value.length,
+    false,
+    'replace',
+    {
+      rebuild: () => $('#showMarkersBtn').click(),
+    },
+  ),
 );

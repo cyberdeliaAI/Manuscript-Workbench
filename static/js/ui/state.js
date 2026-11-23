@@ -1,6 +1,7 @@
 // State shared by the UI modules. Module-level `let` variables cannot be assigned from other modules,
 // so everything that more than one module touches lives here.
 export const state = {
+  documentVersion: 0, // changes when the editor loads or starts another manuscript
   currentFilename: 'manuscript.txt',
   autosaveTimer: null,
   autosaveWarningShown: false,

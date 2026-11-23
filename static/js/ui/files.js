@@ -34,6 +34,7 @@ function applyImportedText(data, displayName, sizeLabel = '') {
   )
     return false;
   snapshotBefore(`Before loading ${displayName || data.filename || 'a file'}`);
+  state.documentVersion++;
   editor.value = data.text || '';
   state.currentFilename = data.filename || displayName || 'manuscript.txt';
   filenameEl.textContent = sizeLabel ? `${displayName} (${sizeLabel})` : displayName;
@@ -243,6 +244,7 @@ $('#mergeBtn').addEventListener('click', () => {
     .map((item) => item.text.trim())
     .filter(Boolean)
     .join('\n\n');
+  state.documentVersion++;
   editor.value = merged;
   state.currentFilename = 'merged-manuscript.md';
   filenameEl.textContent = `merged folder (${state.mergeFiles.length} files)`;
@@ -257,6 +259,7 @@ $('#clearBtn').addEventListener('click', () => {
   if (editor.value && !confirm('Clear the editor?')) return;
   snapshotBefore('Before clearing the editor');
   pushUndoSnapshot();
+  state.documentVersion++;
   editor.value = '';
   state.currentFilename = 'manuscript.txt';
   filenameEl.textContent = 'empty document';

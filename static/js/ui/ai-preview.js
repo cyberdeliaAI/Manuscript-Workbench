@@ -7,7 +7,7 @@ import { escapeHtml, progressPercent } from '../core/text-utils.js';
 import { setLmBusy } from './ai.js';
 import { renderRunPanel, requestRunStop } from './ai-run.js';
 import { openCompare } from './compare.js';
-import { $, toast } from './dom.js';
+import { $, editor, toast } from './dom.js';
 import { nothingAccepted, refreshReview, renderReview, resetReview, reviewedText } from './ai-review.js';
 import { replaceRange } from './editor-ops.js';
 import { snapshotBefore } from './project.js';
@@ -66,6 +66,9 @@ export function setPreviewProgress(done, total) {
 export function openPreview(title, before, after, start, end, running, applyMode = 'replace', extra = {}) {
   state.previewState = {
     title,
+    documentVersion: state.documentVersion,
+    project: state.project,
+    sourceText: editor.value,
     before,
     after,
     start,
@@ -81,6 +84,7 @@ export function openPreview(title, before, after, start, end, running, applyMode
     glossary: [],
     ...extra,
   };
+  $('#rebuildPreviewBtn').hidden = true;
   resetReview();
   renderRunPanel();
   clearIntegrityGuardrails();
@@ -134,7 +138,17 @@ $('#applyPreviewBtn').addEventListener('click', () => {
     toast('This preview is review-only.');
     return;
   }
-  if (!state.previewState.finished) return;
+  const preview = state.previewState;
+  if (!preview.finished) return;
+  if (
+    preview.documentVersion !== state.documentVersion ||
+    preview.project !== state.project ||
+    preview.sourceText !== editor.value
+  ) {
+    $('#previewStatus').textContent = 'The manuscript changed. Create a new preview for the current text.';
+    $('#rebuildPreviewBtn').hidden = false;
+    return;
+  }
   reportPreviewMarkerDrift();
   if (nothingAccepted()) {
     toast('No change is accepted. Accept at least one change, or close the preview.');
@@ -146,6 +160,10 @@ $('#applyPreviewBtn').addEventListener('click', () => {
   state.previewState.after = '';
   $('#showPreviewBtn').disabled = true;
   toast('Applied');
+});
+$('#rebuildPreviewBtn').addEventListener('click', () => {
+  $('#previewModal').classList.remove('open');
+  state.previewState.rebuild();
 });
 export function setStopButtons(enabled) {
   $('#stopBtn').disabled = !enabled;
