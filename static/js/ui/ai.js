@@ -13,13 +13,12 @@ import {
 } from '../core/prompts.js';
 import { escapeHtml } from '../core/text-utils.js';
 import { startRun } from './ai-run.js';
-import { currentAiProvider } from './ai-request.js';
+import { currentAiProvider, providerConnection, refreshProviderKey } from './provider.js';
 import { api } from './api.js';
 import { $, editor, toast } from './dom.js';
 import { currentParagraphRange, selectedTextLength } from './editor-ops.js';
 import { saveSettings } from './settings.js';
 
-export { currentAiProvider };
 function resetModelSelect(placeholder = 'Detect first available model') {
   const sel = $('#lmModel');
   if (!sel) return;
@@ -34,11 +33,7 @@ $('#detectModelBtn').addEventListener('click', detectModels);
 let modelDetails = {}; // what the provider told us about each model on the last Detect (context, loaded, ...)
 
 async function fetchModels(action) {
-  const res = await api('/api/lm_models', {
-    base_url: $('#lmBase').value,
-    provider: $('#lmProvider').value,
-    api_key: $('#lmApiKey').value,
-  });
+  const res = await api('/api/lm_models', providerConnection());
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || `${action} failed`);
   const details = data.details || {};
@@ -72,7 +67,9 @@ async function detectModels() {
   const provider = currentAiProvider();
   try {
     $('#lmStatus').textContent = `Detecting ${provider.label} models...`;
+    const base = $('#lmBase').value;
     const found = await fetchModels('Detect');
+    if (provider !== currentAiProvider() || base !== $('#lmBase').value) return;
     const sel = $('#lmModel');
     const previous = sel.value;
     resetModelSelect();
@@ -86,6 +83,7 @@ async function detectModels() {
     if (found.chat.length) {
       sel.value = previous && found.chat.includes(previous) ? previous : found.chat[0];
       $('#lmBase').value = found.data.base_url || $('#lmBase').value;
+      refreshProviderKey();
       $('#lmStatus').textContent = modelSummary(provider, found);
       saveSettings();
     } else $('#lmStatus').textContent = `${provider.label}: connection OK, but no models returned.`;

@@ -24,6 +24,9 @@ export function createStorage(backend, prefix = 'mwb.', legacyPrefix = 'vp.py.')
         return true;
       }, false);
     },
+    removeLegacy(name) {
+      attempt(() => backend.removeItem(legacyPrefix + name));
+    },
     remove(name) {
       attempt(() => {
         backend.removeItem(prefix + name);

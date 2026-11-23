@@ -5,6 +5,7 @@ import re
 import urllib.parse
 from typing import Any, Dict, List
 
+from .deps import requests
 from .http_util import HttpError
 
 
@@ -14,6 +15,20 @@ AI_PROVIDER_BASE_URLS = {
     "ollama": "http://localhost:11434/v1",
     "custom": "http://localhost:1234/v1",
 }
+
+
+if requests is not None:
+    class _ProviderSession(requests.Session):
+        def should_strip_auth(self, old_url: str, new_url: str) -> bool:
+            # Requests normally keeps Authorization on a same-host upgrade from HTTP to HTTPS.
+            return (urllib.parse.urlsplit(old_url).scheme != urllib.parse.urlsplit(new_url).scheme
+                    or super().should_strip_auth(old_url, new_url))
+
+
+def provider_request(method: str, url: str, **kwargs: Any) -> Any:
+    """Follow provider redirects with credentials scoped to the original origin."""
+    with _ProviderSession() as session:
+        return session.request(method, url, **kwargs)
 
 
 def normalize_base_url(base_url: str, provider: str = "lmstudio") -> str:

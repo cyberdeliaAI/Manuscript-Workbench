@@ -1,12 +1,10 @@
 // One streaming request to the AI provider, through the app's own /api/lm_stream proxy.
 import { state } from './state.js';
-import { AI_PROVIDERS, createNdjsonParser, isLocalEndpointHost } from '../core/ai-stream.js';
+import { createNdjsonParser, isLocalEndpointHost } from '../core/ai-stream.js';
 import { apiHeaders } from './api.js';
 import { $ } from './dom.js';
+import { currentAiProvider, providerConnection } from './provider.js';
 
-export function currentAiProvider() {
-  return AI_PROVIDERS[$('#lmProvider')?.value] || AI_PROVIDERS.custom;
-}
 function optionalNumber(id) {
   const raw = $('#' + id)?.value.trim();
   if (!raw) return null;
@@ -35,16 +33,13 @@ function advancedOptions() {
 }
 
 const confirmedRemoteHosts = new Set();
-function aiEndpointHost() {
-  const raw = ($('#lmBase').value || '').trim() || currentAiProvider().base;
+function confirmRemoteEndpoint(base) {
+  let host;
   try {
-    return new URL(raw.includes('://') ? raw : `http://${raw}`).hostname;
-  } catch (e) {
-    return '';
+    host = new URL(base).hostname;
+  } catch {
+    return; // the backend reports invalid endpoints
   }
-}
-function confirmRemoteEndpoint() {
-  const host = aiEndpointHost();
   if (!host || isLocalEndpointHost(host) || confirmedRemoteHosts.has(host)) return;
   if (
     !confirm(
@@ -64,16 +59,15 @@ function confirmRemoteEndpoint() {
  */
 export async function streamOne(promptText, inputText, onText) {
   const provider = currentAiProvider();
-  confirmRemoteEndpoint();
+  const connection = providerConnection();
+  confirmRemoteEndpoint(connection.base_url);
   state.lmAbort = new AbortController();
   const info = { finishReasons: [], done: false, error: '' };
   const res = await fetch('/api/lm_stream', {
     method: 'POST',
     headers: apiHeaders(),
     body: JSON.stringify({
-      base_url: $('#lmBase').value,
-      provider: $('#lmProvider').value,
-      api_key: $('#lmApiKey').value,
+      ...connection,
       model: $('#lmModel').value,
       prompt: promptText,
       input: inputText,

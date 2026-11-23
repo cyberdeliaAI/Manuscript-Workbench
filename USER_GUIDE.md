@@ -558,7 +558,7 @@ Steps:
 
 1. Start the provider and load/serve a model there.
 2. Choose the provider in `Provider setup`. The endpoint fills in automatically when it is empty or still a provider default; an endpoint you typed yourself is kept.
-3. If the provider needs authentication, paste the key into `API Key`.
+3. If the provider needs authentication, paste the key into `API Key`. The browser remembers it for that scheme, host and port. After upgrading from a version with a single shared key, enter it again for the intended endpoint.
 4. Click `Detect Model` and pick a model from the dropdown. `Test` checks the connection without changing anything.
 
 If no model is selected, the app asks the provider for its model list and uses the first available model.
@@ -876,10 +876,11 @@ Note: loading a new file clears the undo history.
 | Key | Contents |
 |---|---|
 | autosave | text, metadata, settings snapshot (without API key) |
-| settings | UI state, provider, endpoint, model, **API key**, advanced options |
+| settings | UI state, provider, endpoint, model, advanced options |
+| apiKey.&lt;origin&gt; | API key for one endpoint origin (scheme, host and port) |
 | prompts | your prompt presets |
 
-The AI API key is kept in the browser's localStorage so you do not have to re-enter it. The app **never writes it to disk**: it is not part of `manuscript_workbench_settings.json`, and the server does not return it. If an older version saved a key in that file, it is removed when the app starts. On a shared computer, clear site data for `127.0.0.1:8765` (or remove the key from the field) when you are done.
+The browser keeps a separate API key for each endpoint origin. Projects, autosaves and the server settings file omit these keys. Clear the field to forget the key for the current endpoint. Clearing site data removes all keys for that Workbench profile.
 
 ## 19. Keyboard Shortcuts
 

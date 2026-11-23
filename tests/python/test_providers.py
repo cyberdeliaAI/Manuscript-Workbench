@@ -156,3 +156,14 @@ def test_think_tags_in_the_content_count_as_thinking_too(server, mock_provider):
     raw = server.request("POST", "/api/lm_stream", body=body)[2]
     assert any(e["t"] == "reasoning" for e in events(raw))
     assert b"hidden" not in raw
+
+
+def test_provider_redirect_credentials_follow_only_the_same_origin():
+    from manuscript_workbench.ai import _ProviderSession
+
+    with _ProviderSession() as session:
+        original = "http://localhost/models"
+        assert not session.should_strip_auth(original, "http://localhost:80/v1/models")
+        assert session.should_strip_auth(original, "https://localhost/models")
+        assert session.should_strip_auth(original, "http://localhost:8080/models")
+        assert session.should_strip_auth(original, "http://other.local/models")

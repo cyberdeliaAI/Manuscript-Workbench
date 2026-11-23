@@ -24,6 +24,7 @@ from .ai import (
     parse_lmstudio_models,
     parse_openai_models,
     provider_root_url,
+    provider_request,
     validate_ai_base_url,
 )
 from .config import APP_HOST, APP_NAME, APP_PORT, APP_VERSION, INDEX_PATH, STATIC_DIR, USER_GUIDE_PATH
@@ -335,7 +336,7 @@ class ManuscriptWorkbenchHandler(BaseHTTPRequestHandler):
         base_url = validate_ai_base_url(normalize_base_url(payload.get("base_url") or "", payload.get("provider") or "lmstudio"))
         headers = ai_request_headers(payload.get("api_key") or "")
         try:
-            resp = requests.get(f"{base_url}/models", headers=headers, timeout=8)
+            resp = provider_request("GET", f"{base_url}/models", headers=headers, timeout=8)
             resp.raise_for_status()
             listed = parse_openai_models(resp.json())
         except (requests.RequestException, ValueError) as exc:
@@ -345,7 +346,7 @@ class ManuscriptWorkbenchHandler(BaseHTTPRequestHandler):
         if (payload.get("provider") or "lmstudio").lower() == "lmstudio":
             for path in ("/api/v0/models", "/api/v1/models"):
                 try:
-                    extra = requests.get(provider_root_url(base_url) + path, headers=headers, timeout=4)
+                    extra = provider_request("GET", provider_root_url(base_url) + path, headers=headers, timeout=4)
                     extra.raise_for_status()
                     found = parse_lmstudio_models(extra.json())
                 except (requests.RequestException, ValueError):
@@ -377,7 +378,7 @@ class ManuscriptWorkbenchHandler(BaseHTTPRequestHandler):
         model = (payload.get("model") or "").strip()
         if not model:
             try:
-                resp = requests.get(f"{base_url}/models", headers=headers, timeout=6)
+                resp = provider_request("GET", f"{base_url}/models", headers=headers, timeout=6)
                 resp.raise_for_status()
                 models = resp.json().get("data") or []
                 if models:
@@ -410,7 +411,7 @@ class ManuscriptWorkbenchHandler(BaseHTTPRequestHandler):
         reasoning_chars = 0
         thinking = False
         try:
-            upstream = requests.post(f"{base_url}/chat/completions", json=body, headers=headers, stream=True, timeout=(10, 300))
+            upstream = provider_request("POST", f"{base_url}/chat/completions", json=body, headers=headers, stream=True, timeout=(10, 300))
         except requests.RequestException as exc:
             raise _provider_failure(exc, base_url) from None
         with upstream as resp:

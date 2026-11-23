@@ -1,7 +1,8 @@
 // Metadata, settings, autosave and recovery.
 import { state } from './state.js';
 import { AI_PROVIDERS, isKnownProviderBase } from '../core/ai-stream.js';
-import { currentAiProvider, updateProviderUi } from './ai.js';
+import { updateProviderUi } from './ai.js';
+import { currentAiProvider, refreshProviderKey } from './provider.js';
 import { api, apiGet } from './api.js';
 import { activateSideTab } from './chrome.js';
 import { $, editor, toast } from './dom.js';
@@ -43,7 +44,6 @@ export function scheduleAutosave() {
     if (state.recoveryPending && !editor.value) return;
     try {
       const settings = getSettings();
-      delete settings.lmApiKey;
       const data = {
         version: 1,
         text: editor.value,
@@ -69,7 +69,6 @@ export function getSettings() {
     sideTab: document.querySelector('[data-side-tab].active')?.dataset.sideTab || 'check',
     lmProvider: $('#lmProvider')?.value || 'lmstudio',
     lmBase: $('#lmBase').value,
-    lmApiKey: $('#lmApiKey').value,
     lmModel: $('#lmModel').value,
     lmStrength: $('#lmStrength')?.value || 'medium',
     chunkSize: $('#chunkSize').value,
@@ -97,9 +96,7 @@ export function saveSettings() {
   } catch (err) {}
   clearTimeout(state.settingsSaveTimer);
   state.settingsSaveTimer = setTimeout(() => {
-    const serverSettings = { ...settings };
-    delete serverSettings.lmApiKey; // the key stays in the browser; the server never stores it
-    api('/api/settings', { settings: serverSettings }).catch(() => {});
+    api('/api/settings', { settings }).catch(() => {});
   }, 350);
   scheduleAutosave();
 }
@@ -107,7 +104,14 @@ export async function loadSettings() {
   state.settingsLoading = true;
   let s = {};
   try {
-    s = JSON.parse(storage.get('settings') || '{}');
+    s = JSON.parse(storage.get('settings') || '{}') || {};
+    if (Object.hasOwn(s, 'lmApiKey')) {
+      // Older versions kept one key for every endpoint. Its original provider cannot be established.
+      if (s.lmApiKey) toast('Re-enter your API key for its provider. Keys are now saved per endpoint.');
+      delete s.lmApiKey;
+    }
+    // A profile may still contain both mwb.settings and an older vp.py.settings with a shared key.
+    if (storage.set('settings', JSON.stringify(s))) storage.removeLegacy('settings');
   } catch (e) {}
   try {
     const res = await apiGet('/api/settings');
@@ -139,7 +143,7 @@ export async function loadSettings() {
   if (s.lmProvider && AI_PROVIDERS[s.lmProvider]) $('#lmProvider').value = s.lmProvider;
   if (s.lmBase) $('#lmBase').value = s.lmBase;
   else $('#lmBase').value = currentAiProvider().base;
-  if (s.lmApiKey) $('#lmApiKey').value = s.lmApiKey;
+  refreshProviderKey();
   updateProviderUi();
   if (s.lmModel) {
     const sel = $('#lmModel');
@@ -178,7 +182,6 @@ export async function loadSettings() {
   'metaPublisher',
   'metaFilename',
   'lmBase',
-  'lmApiKey',
   'lmModel',
   'chunkSize',
   'guidedContext',
@@ -198,6 +201,7 @@ $('#lmProvider').addEventListener('change', () => {
   const base = $('#lmBase').value.trim();
   const provider = currentAiProvider();
   if (!base || isKnownProviderBase(base)) $('#lmBase').value = provider.base;
+  refreshProviderKey();
   updateProviderUi();
   saveSettings();
 });
@@ -283,6 +287,7 @@ export function applyProjectSettings(settings) {
     }
     sel.value = s.lmModel;
   }
+  refreshProviderKey();
   updateProviderUi();
   saveSettings();
 }
