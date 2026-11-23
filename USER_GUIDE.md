@@ -820,7 +820,7 @@ What a project keeps: the text, the book details (`Book` tab), the chapter candi
 
 The status next to the filename shows where you stand: `saved`, `unsaved changes`, `saving...`, `could not save`, or `changed elsewhere`. Changes are saved automatically about three seconds after you stop typing, and the app asks before you close the tab while something is unsaved. The last project you used opens again after a reload.
 
-**Changed elsewhere.** If the same project was saved from another tab or window since you opened it, the app does not overwrite that version silently. Use `Save project` and confirm to let the version on screen win, or `Export project file` first if you want to keep both.
+**Changed elsewhere.** If the same project was saved from another tab or window since you opened it, the app does not overwrite that version silently. Use `Save project` and confirm to let the version on screen win, or export a project file. When you try to switch or close projects during a conflict, choose a new name and **Save copy and continue** to keep both versions. Cancel keeps your edits open.
 
 **Where the files are.** Projects are `<name>.mwb.json` files in the `projects` folder next to the app (the exact path is shown at the top of the `Open project…` list). Every save keeps the previous version as `<name>.mwb.json.bak`. Deleting a project moves its files to `projects/.trash/`; nothing is erased for good. To keep projects elsewhere (for instance in a synced folder), start the app with another data folder:
 

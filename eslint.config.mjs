@@ -5,16 +5,16 @@ export default [
   { ignores: ['node_modules/', '.venv/', 'build/', 'electron/out/'] },
   js.configs.recommended,
   {
-    files: ['static/js/**/*.js'],
+    files: ['static/js/**/*.js', 'tests/ui/*.js'],
     languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.browser } },
   },
   {
-    files: ['tests/**/*.js'],
+    files: ['tests/js/**/*.js', 'tests/tools/**/*.js'],
     languageOptions: { ecmaVersion: 2024, sourceType: 'commonjs', globals: { ...globals.node } },
   },
   {
     // The desktop app (Electron main process) and its build helpers are CommonJS for Node.
-    files: ['electron/**/*.cjs', 'tools/**/*.cjs'],
+    files: ['electron/**/*.cjs', 'tools/**/*.cjs', 'tests/ui/*.cjs'],
     languageOptions: { ecmaVersion: 2024, sourceType: 'commonjs', globals: { ...globals.node } },
   },
   {

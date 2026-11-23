@@ -52,3 +52,5 @@ details (`model_info`) and answer like LM Studio's own model list (`lmstudio_mod
 Invisible or ambiguous characters (NBSP, zero-width space, soft hyphen, form feed) are built with `chr()` /
 `String.fromCharCode()` so they stay visible in the source, and the fixtures are written with `\uXXXX` escapes so they stay
 visible in diffs.
+
+With the desktop dependencies installed, run `npm --prefix electron run test:ui` to check editor workflows in a sandboxed Electron renderer with temporary projects and a separate browser profile. The test server uses the project's Python environment.

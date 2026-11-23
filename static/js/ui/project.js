@@ -99,7 +99,8 @@ let warnedAboutSaving = false;
 export async function saveProject({ silent = false, force = false } = {}) {
   const p = state.project;
   if (!p) return silent ? false : requestSaveAs();
-  if (saving) await saving.catch(() => {});
+  while (saving) await saving;
+  if (p !== state.project || (silent && p.status === 'conflict')) return false;
   const version = state.projectVersion;
   p.status = 'saving';
   renderProjectStatus();
@@ -197,15 +198,41 @@ export async function requestSaveAs() {
   return !!saved;
 }
 
+async function saveConflictCopy(p) {
+  const name = await askName({
+    title: 'Project changed elsewhere',
+    label: 'Save your edits as a separate project',
+    value: p.name.slice(0, 60) + ' (local copy)',
+    okLabel: 'Save copy and continue',
+    hint: 'Choose a new name to keep both versions, or cancel to stay in this project.',
+  });
+  if (!name || state.project !== p) return false;
+  const version = state.projectVersion;
+  try {
+    await call('save', { name, project: collectProject(), createOnly: true });
+  } catch (err) {
+    toast(err.code === 'exists' ? 'That name is already in use. Your edits are still open.' : err.message);
+    return false;
+  }
+  if (state.project !== p || state.projectVersion !== version) {
+    toast('Copy saved. Newer edits are still open.');
+    return false;
+  }
+  toast('Local copy saved');
+  return true;
+}
+
 /** Makes sure whatever is open is safe on disk (or the author accepts losing it) before something replaces it. */
 async function settleCurrent() {
   const p = state.project;
   if (p) {
-    if (['dirty', 'error', 'saving'].includes(p.status)) {
-      const ok = await saveProject({ silent: true });
-      if (!ok && !confirm('The current project could not be saved. Continue anyway and lose its unsaved changes?'))
-        return false;
-    }
+    let saved = true;
+    if (['dirty', 'error', 'saving'].includes(p.status)) saved = await saveProject({ silent: true });
+    if (state.project !== p) return false;
+    if (p.status === 'conflict') return saveConflictCopy(p);
+    if (saved && p.status === 'dirty') return false; // another edit arrived during the save
+    if (!saved && !confirm('The current project could not be saved. Continue anyway and lose its unsaved changes?'))
+      return false;
     return true;
   }
   if (editor.value.trim() && !confirm('Replace the current text? Use "Save project as" first if you want to keep it.'))
